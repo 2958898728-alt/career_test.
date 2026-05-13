@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>职业兴趣测试</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+    min-height: 100vh;
+    display: flex; justify-content: center; padding: 40px 20px;
+  }
+  .container {
+    max-width: 720px; width: 100%;
+    background: #fff; border-radius: 16px; box-shadow: 0 8px 32px rgba(0,0,0,0.08);
+    padding: 48px 40px;
+  }
+  h1 { text-align: center; font-size: 28px; color: #2c3e50; margin-bottom: 8px; }
+  .subtitle { text-align: center; color: #95a5a6; font-size: 14px; margin-bottom: 36px; }
+  .progress { height: 6px; background: #ecf0f1; border-radius: 3px; margin-bottom: 36px; }
+  .progress-bar { height: 100%; background: linear-gradient(90deg, #667eea, #764ba2); border-radius: 3px; transition: width 0.3s; }
+  .question { display: none; }
+  .question.active { display: block; animation: fadeIn 0.4s; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  .q-num { font-size: 13px; color: #667eea; font-weight: 600; margin-bottom: 8px; letter-spacing: 1px; }
+  .q-text { font-size: 18px; color: #2c3e50; font-weight: 500; margin-bottom: 24px; line-height: 1.5; }
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .option {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 18px; border: 2px solid #e8ecf1; border-radius: 10px;
+    cursor: pointer; transition: all 0.2s; user-select: none;
+  }
+  .option:hover { border-color: #a0a4e0; background: #f8f9ff; }
+  .option.selected { border-color: #667eea; background: #ede9fe; }
+  .option input { display: none; }
+  .radio { width: 20px; height: 20px; border: 2px solid #ccc; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+  .option.selected .radio { border-color: #667eea; background: #667eea; }
+  .option.selected .radio::after { content: ''; width: 8px; height: 8px; background: #fff; border-radius: 50%; }
+  .opt-text { font-size: 15px; color: #444; }
+  .nav { display: flex; justify-content: space-between; margin-top: 36px; }
+  .btn {
+    padding: 12px 32px; border: none; border-radius: 8px; font-size: 15px;
+    cursor: pointer; font-weight: 600; transition: all 0.2s;
+  }
+  .btn-prev { background: #ecf0f1; color: #555; }
+  .btn-prev:hover { background: #dfe4e7; }
+  .btn-next { background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; }
+  .btn-next:hover { opacity: 0.9; transform: translateY(-1px); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .btn-submit { background: linear-gradient(135deg, #11998e, #38ef7d); color: #fff; }
+  .btn-submit:hover { opacity: 0.9; transform: translateY(-1px); }
+  .result { display: none; }
+  .result.show { display: block; animation: fadeIn 0.5s; }
+  .type-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 28px; }
+  @media (max-width: 600px) { .type-cards { grid-template-columns: repeat(2, 1fr); } }
+  .type-card {
+    padding: 16px; border-radius: 10px; text-align: center; border: 2px solid #e8ecf1;
+  }
+  .type-card.top { border-color: #667eea; background: #f8f9ff; }
+  .type-letter { font-size: 28px; font-weight: 800; color: #667eea; }
+  .type-score { font-size: 13px; color: #888; margin: 4px 0; }
+  .type-name { font-size: 14px; color: #2c3e50; font-weight: 600; }
+  .result h2 { text-align: center; font-size: 24px; color: #2c3e50; margin-bottom: 20px; }
+  .result-section { margin-bottom: 24px; }
+  .result-section h3 { font-size: 17px; color: #667eea; margin-bottom: 10px; border-left: 3px solid #667eea; padding-left: 10px; }
+  .result-section p, .result-section li { font-size: 15px; color: #444; line-height: 1.8; }
+  .result-section ul { padding-left: 20px; }
+  .restart { text-align: center; margin-top: 32px; }
+  .restart .btn { background: #ecf0f1; color: #555; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>职业兴趣测试</h1>
+  <p class="subtitle">基于霍兰德职业兴趣模型 · 共 25 题 · 约需 5 分钟</p>
+  <div class="progress"><div class="progress-bar" id="progressBar" style="width: 0%"></div></div>
+
+  <form id="testForm">
+    <!-- Q1 -->
+    <div class="question active" data-q="1">
+      <div class="q-num">第 1 / 25 题</div>
+      <div class="q-text">1. 我喜欢动手修理或组装物品。</div>
+      <div class="options">
+        <label class="option"><input type="radio" name="q1" value="R"><span class="radio"></span><span class="opt-text">非常符合</span></label>
+        <label class="option"><input type="radio" name="q1" value="R"><span class="radio"></span><span class="opt-text">比较符合</span></label>
+        <label class="option"><input type="radio" name="q1" value=""><span class="radio"></span><span class="opt-text">一般</span></label>
+        <label class="option"><input type="radio" name="q1" value=""><span class="radio"></span><span class="opt-text">不太符合</span></label>
+        <label class="option"><input type="radio" name="q1" value=""><span class="radio"></span><span class="opt-text">非常不符合</span></label>
+      </div>
+    </div>
+    <!-- Q2 -->
+    <div class="question" data-q="2">
+      <div class="q-num">第 2 / 25 题</div>
+      <div class="q-text">2. 我对科学实验和探索未知现象充满好奇。</div>
+      <div class="options">
+        <label class="option"><input type="radio" name="q2" value="I"><span class="radio"></span><span class="opt-text">非常符合</span></label>
+        <label class="option"><input type="radio" name="q2" value="I"><span class="radio"></span><span class="opt-text">比较符合</span></label>
+        <label class="option"><input type="radio" name="q2" value=""><span class="radio"></span><span class="opt-text">一般</span></label>
+        <label class="option"><input type="radio" name="q2" value=""><span class="radio"></span><span class="opt-text">不太符合</span></label>
+        <label class="option"><input type="radio" name="q2" value=""><span class="radio"></span><span class="opt-text">非常不符合</span></label>
+      </div>
+    </div>
+    <!-- Q3 -->
+    <div class="question" data-q="3">
+      <div class="q-num">第 3 / 25 题</div>
+      <div class="q-text">3. 我喜欢绘画、音乐、写作等创意性活动。</div>
+      <div class="options">
+        <label class="option"><input type="radio" name="q3" value="A"><span class="radio"></span><span class="opt-text">非常符合</span></label>
+        <label class="option"><input type="radio" name="q3" value="A"><span class="radio"></span><span class="opt-text">比较符合</span></label>
+        <label class="option"><input type="radio" name="q3" value=""><span class="radio"></span><span class="opt-text">一般</span></label>
+        <label class="option"><input type="radio" name="q3" value=""><span class="radio"></span><span class="opt-text">不太符合</span></label>
+        <label class="option"><input type="radio" name="q3" value=""><span class="radio"></span><span class="opt-text">非常不符合</span></label>
+      </div>
+    </div>
+    <!-- Q4 -->
+    <div class="question" data-q="4">
+      <div class="q-num">第 4 / 25 题</div>
+      <div class="q-text">4. 我乐于帮助他人解决问题，擅长倾听和沟通。</div>
+      <div class="options">
+        <label class="option"><input type="radio" name="q4" value="S"><span class="radio"></span><span class="opt-text">非常符合</span></label>
+        <label class="option"><input type="radio" name="q4" value="S"><span class="radio"></span><span class="opt-text">比较符合</span></label>
+        <label class="option"><input type="radio" name="q4" value=""><span class="radio"></span><span class="opt-text">一般</span></label>
+        <label class="option"><input type="radio" name="q4" value=""><span class="radio"></span><span class="opt-text">不太符合</span></label>
+        <label class="option"><input type="radio" name="q4" value=""><span class="radio"></span><span class="opt-text">非常不符合</span></label>
+      </div>
+    </div>
+    <!-- Q5 -->
+    <div class="question" data-q="5">
+      <div class="q-num">第 5 / 25 题</div>
+      <div class="q-text">5. 我喜欢担任领导者角色，说服和影响他人。</div>
+      <div class="options">
+        <label class="option"><input type="radio" name="q5" value="E"><span class="radio"></span><span class="opt-text">非常符合</span></label>
+        <label class="option"><input type="radio" name="q5" value="E"><span class="radio"></span><span class="opt-text">比较符合</span></label>
+        <label class="option"><input type="radio" name="q5" value=""><span class="radio"></span><span class="opt-text">一般</span></label>
+        <label class="option"><input type="radio" name="q5" value=""><span class="radio"></span><span class="opt-text">不太符合</span></label>
+        <label class="option"><input type="radio" name="q5" value=""><span class="radio"></span><span class="opt-text">非常不符合</span></label>
+      </div>
+    </div>
+    <!-- Q6 -->
+    <div class="question" data-q="6">
+      <div class="q-num">第 6 / 25 题</div>
+      <div class="q-text">6. 我喜欢按部就班、有条理地处理数据和文件。</div>
+      <div class="options">
+        <label class="option"><input type="radio" name="q6" value="C"><span class="radio"></span><span class="opt-text">非常符合</span></label>
+        <label class="option"><input type="radio" name="q6" value="C"><span class="radio"></span><span class="opt-text">比较符合</span></label>
+        <label class="option"><input type="radio" name="q6" value=""><span class="radio"></span><span class="opt-text">一般</span></label>
+        <label class="option"><input type="radio" name="q6" value=""><span class="radio"></span><span class="opt-text">不太符合</span></label>
+        <label class="option"><input type="radio" name="q6" value=""><span class="radio"></span><span class="opt-text">非常不符合</span></label>
+      </div>
+    </div>
+    <!-- Q7 -->
+    <div class="question" data-q="7">
+      <div class="q-num">第 7 / 25 题</div>
+      <div class="q-text">7. 我喜欢户外活动，动手建造或操作机械设备。</div>
+      <div class="options">
+        <label class="option"><input type="radio" name="q7" value="R"><span class="radio"></span><span class="opt-text">非常符合</span></label>
+        <label class="option"><input type="radio" name="q7" value="R"><span class="radio"></span><span class="opt-text">比较符合</span></label>
+        <label class="option"><input type="radio" name="q7" value=""><span class="radio"></span><span class="opt-text">一般</span></label>
+        <label class="option"><input type="radio" name="q7" value=""><span class="radio"></span><span class="opt-text">不太符合</span></label>
+        <label class="option"><input type="radio" name="q7" value=""><span class="radio"></span><span class="opt-text">非常不符合</span></label>
+      </div>
+    </div>
+    <!-- Q8 -->
+    <div class="question" data-q="8">
+      <div class="q-num">第 8 / 25 题</div>
+      <div class="q-text">8. 我善于运用数学或逻辑推理来解决复杂问题。</div>
+      <div class="options">
+        <label class="option"><input type="radio" name="q8" value="I"><span class="radio"></span><span class="opt-text">非常符合</span></label>
+        <label class="option"><input type="radio" name="q8" value="I"><span class="radio"></span><span class="opt-text">比较符合</span></label>
+        <label class="option"><input type="radio" name="q8" value=""><span class="radio"></span><span class="opt-text">一般</span></label>
+        <label class="option"><input type="radio" name="q8" value=""><span class="radio"></span><span class="opt-text">不太符合</span></label>
+        <label class="option"><input type="radio" name="q8" value=""><span class="radio"></span><span class="opt-text">非常不符合</span></label>
+      </div>
+    </div>
+    <!-- Q9 -->
+    <div class="question" data-q="9">
+      <div class="q-num">第 9 / 25 题</div>
+      <div class="q-text">9. 我喜欢在自由开放的环境中发挥想象力和创造力。</div>
+      <div class="options">
+        <label class="option"><input type="radio" name="q9" value="A"><span class="radio"></span><span class="opt-text">非常符合</span></label>
+        <label class="option"><input type="radio" name="q9" value="A"><span class="radio"></span><span class="opt-text">比较符合</span></label>
+        <label class="option"><input type="radio" name="q9" value=""><span class="radio"></span><span class="opt-text">一般</span></label>
+        <label class="option"><input type="radio" name="q9" value=""><span class="radio"></span><span class="opt-text">不太符合</span></label>
+        <label class="option"><input type="radio" name="q9" value=""><span class="radio"></span><span class="opt-text">非常不符合</span></label>
+      </div>
+    </div>
+    <!-- Q10 -->
+    <div class="question" data-q="10">
+      <div class="q-num">第 10 / 25 题</div>
+      <div class="q-text">10. 我善于照顾、教导或服务他人，乐于参与公益活动。</div>
+      <div class="options">
+        <label class="option"><input type="radio" name="q10" value="S"><span class="radio"></span><span class="opt-text">非常符合</span></label>
+        <label class="option"><input type="radio" name="q10" value="S"><span class="radio"></span><span class="opt-text">比较符合</span></label>
+        <label class="option"><input type="radio" name="q10" value=""><span class="radio"></span><span class="opt-text">一般</span></label>
+        <label class="option"><input type="radio" name="q10" value=""><span class="radio"></span><span class="opt-text">不太符合</span></label>
+        <label class="option"><input type="radio" name="q10" value=""><span class="radio"></span><span class="opt-text">非常不符合</span></label>
+      </div>
+    </div>
+    <!-- Q11 -->
+    <div class="question" data-q="11">
+      <div class="q-num">第 11 / 25 题</div>
+      <div class="q-text">11. 我对商业运作感兴趣，喜欢竞争和挑战目标。</div>
+      <div class="options">
+        <label class="option"><input type="radio" name="q11" value="E"><span class="radio"></span><span class="opt-text">非常符合</span></label>
+        <label class="option"><input type="radio" name="q11" value="E"><span class="radio"></span><span class="opt-text">比较符合</span></label>
+        <label class="option"><input type="radio" name="q11" value=""><span class="radio"></span><span class="opt-text">一般</span></label>
+        <label class="option"><input type="radio" name="q11" value=""><span class="radio"></span><span class="opt-text">不太符合</span></label>
+        <label class="option"><input type="radio" name="q11" value=""><span class="radio"></span><span class="opt-text">非常不符合</span></label>
+      </div>
+    </div>
+    <!-- Q12 -->
+    <div class="question" data-q="12">
+      <div class="q-num">第 12 / 25 题</div>
+      <div class="q-text">12. 我喜欢按照规范和标准完成细致、精确的工作。</div>
+      <div class="options">
+        <label class="option"><input type="radio" name="q12" value="C"><span class="radio"></span><span class="opt-text">非常符合</span></label>
+        <label class="option"><input type="radio" name="q12" value="C"><span class="radio"></span><span class="opt-text">比较符合</span></label>
+        <label class="option"><input type="radio" name="q12" value=""><span class="radio"></span><span class="opt-text">一般</span></label>
+        <label class="option"><input type="radio" name="q12" value=""><span class="radio"></span><span class="opt-text">不太符合</span></label>
+        <label class="option"><input type="radio" name="q12" value=""><span class="radio"></span><span class="opt-text">非常不符合</span></label>
+      </div>
+    </div>
+    <!-- Q13 -->
+    <div class="question" data-q="13">
+      <div class="q-num">第 13 / 25 题</div>
+      <div class="q-text">13. 我擅长体育运动或需要身体协调性的活动。</div>
+      <div class="options">
+        <label class="option"><input type="radio" name="q13" value="R"><span class="radio"></span><span class="opt-text">非常符合</span></label>
+        <label class="option"><input type="radio" name="q13" value="R"><span class="radio"></span><span class="opt-text">比较符合</span></label>
+        <label class="option"><input type="radio" name="q13" value=""><span class="radio"></span><span class="opt-text">一般</span></label>
+        <label class="option"><input type="radio" name="q13" value=""><span class="radio"></span><span class="opt-text">不太符合</span></label>
+        <label class="option"><input type="radio" name="q13" value=""><span class="radio"></span><span class="opt-text">非常不符合</span></label>
+      </div>
+    </div>
+    <!-- Q14 -->
+    <div class="question" data-q="14">
+      <div class="q-num">第 14 / 25 题</div>
+      <div class="q-text">14. 我喜欢阅读学术文章，深入研究一个问题直到弄懂。</div>
+      <div class="options">
+        <label class="option"><input type="radio" name="q14" value="I"><span class="radio"></span><span class="opt-text">非常符合</span></label>
+        <label class="option"><input type="radio" name="q14" value="I"><span class="radio"></span><span class="opt-text">比较符合</span></label>
+        <label class="option"><input type="radio" name="q14" value=""><span class="radio"></span><span class="opt-text">一般</span></label>
+        <label class="option"><input type="radio" name="q14" value=""><span class="radio"></span><span class="opt-text">不太符合</span></label>
+        <label class="option"><input type="radio" name="q14" value=""><span class="radio"></span><span class="opt-text">非常不符合</span></label>
+      </div>
+    </div>
+    <!-- Q15 -->
+    <div class="question" data-q="15">
+      <div class="q-num">第 15 / 25 题</div>
+      <div class="q-text">15. 我享受用独特的方式表达自己的想法和情感。</div>
+      <div class="options">
+        <label class="option"><input type="radio" name="q15" value="A"><span class="radio"></span><span class="opt-text">非常符合</span></label>
+        <label class="option"><input type="radio" name="q15" value="A"><span class="radio"></span><span class="opt-text">比较符合</span></label>
+        <label class="option"><input type="radio" name="q15" value=""><span class="radio"></span><span class="opt-text">一般</span></label>
+        <label class="option"><input type="radio" name="q15" value=""><span class="radio"></span><span class="opt-text">不太符合</span></label>
+        <label class="option"><input type="radio" name="q15" value=""><span class="radio"></span><span class="opt-text">非常不符合</span></label>
+      </div>
+    </div>
+    <!-- Q16 -->
+    <div class="question" data-q="16">
+      <div class="q-num">第 16 / 25 题</div>
+      <div class="q-text">16. 我善于协调人际关系，化解团队中的矛盾和分歧。</div>
+      <div class="options">
+        <label class="option"><input type="radio" name="q16" value="S"><span class="radio"></span><span class="opt-text">非常符合</span></label>
+        <label class="option"><input type="radio" name="q16" value="S"><span class="radio"></span><span class="opt-text">比较符合</span></label>
+        <label class="option"><input type="radio" name="q16" value=""><span class="radio"></span><span class="opt-text">一般</span></label>
+        <label class="option"><input type="radio" name="q16" value=""><span class="radio"></span><span class="opt-text">不太符合</span></label>
+        <label class="option"><input type="radio" name="q16" value=""><span class="radio"></span><span class="opt-text">非常不符合</span></label>
+      </div>
+    </div>
+    <!-- Q17 -->
+    <div class="question" data-q="17">
+      <div class="q-num">第 17 / 25 题</div>
+      <div class="q-text">17. 我喜欢销售、演讲或谈判类的活动，享受说服他人。</div>
+      <div class="options">
+        <label class="option"><input type="radio" name="q17" value="E"><span class="radio"></span><span class="opt-text">非常符合</span></label>
+        <label class="option"><input type="radio" name="q17" value="E"><span class="radio"></span><span class="opt-text">比较符合</span></label>
+        <label class="option"><input type="radio" name="q17" value=""><span class="radio"></span><span class="opt-text">一般</span></label>
+        <label class="option"><input type="radio" name="q17" value=""><span class="radio"></span><span class="opt-text">不太符合</span></label>
+        <label class="option"><input type="radio" name="q17" value=""><span class="radio"></span><span class="opt-text">非常不符合</span></label>
+      </div>
+    </div>
+    <!-- Q18 -->
+    <div class="question" data-q="18">
+      <div class="q-num">第 18 / 25 题</div>
+      <div class="q-text">18. 我做事注重效率，喜欢用制度和流程来管理事务。</div>
+      <div class="options">
+        <label class="option"><input type="radio" name="q18" value="C"><span class="radio"></span><span class="opt-text">非常符合</span></label>
+        <label class="option"><input type="radio" name="q18" value="C"><span class="radio"></span><span class="opt-text">比较符合</span></label>
+        <label class="option"><input type="radio" name="q18" value=""><span class="radio"></span><span class="opt-text">一般</span></label>
+        <label class="option"><input type="radio" name="q18" value=""><span class="radio"></span><span class="opt-text">不太符合</span></label>
+        <label class="option"><input type="radio" name="q18" value=""><span class="radio"></span><span class="opt-text">非常不符合</span></label>
+      </div>
+    </div>
+    <!-- Q19 -->
+    <div class="question" data-q="19">
+      <div class="q-num">第 19 / 25 题</div>
+      <div class="q-text">19. 我对机械原理和工具使用很感兴趣。</div>
+      <div class="options">
+        <label class="option"><input type="radio" name="q19" value="R"><span class="radio"></span><span class="opt-text">非常符合</span></label>
+        <label class="option"><input type="radio" name="q19" value="R"><span class="radio"></span><span class="opt-text">比较符合</span></label>
+        <label class="option"><input type="radio" name="q19" value=""><span class="radio"></span><span class="opt-text">一般</span></label>
+        <label class="option"><input type="radio" name="q19" value=""><span class="radio"></span><span class="opt-text">不太符合</span></label>
+        <label class="option"><input type="radio" name="q19" value=""><span class="radio"></span><span class="opt-text">非常不符合</span></label>
+      </div>
+    </div>
+    <!-- Q20 -->
+    <div class="question" data-q="20">
+      <div class="q-num">第 20 / 25 题</div>
+      <div class="q-text">20. 我习惯通过数据分析来做决策，而非依赖直觉。</div>
+      <div class="options">
+        <label class="option"><input type="radio" name="q20" value="I"><span class="radio"></span><span class="opt-text">非常符合</span></label>
+        <label class="option"><input type="radio" name="q20" value="I"><span class="radio"></span><span class="opt-text">比较符合</span></label>
+        <label class="option"><input type="radio" name="q20" value=""><span class="radio"></span><span class="opt-text">一般</span></label>
+        <label class="option"><input type="radio" name="q20" value=""><span class="radio"></span><span class="opt-text">不太符合</span></label>
+        <label class="option"><input type="radio" name="q20" value=""><span class="radio"></span><span class="opt-text">非常不符合</span></label>
+      </div>
+    </div>
+    <!-- Q21 -->
+    <div class="question" data-q="21">
+      <div class="q-num">第 21 / 25 题</div>
+      <div class="q-text">21. 我喜欢设计新颖的东西，不满足于按现成方案执行。</div>
+      <div class="options">
+        <label class="option"><input type="radio" name="q21" value="A"><span class="radio"></span><span class="opt-text">非常符合</span></label>
+        <label class="option"><input type="radio" name="q21" value="A"><span class="radio"></span><span class="opt-text">比较符合</span></label>
+        <label class="option"><input type="radio" name="q21" value=""><span class="radio"></span><span class="opt-text">一般</span></label>
+        <label class="option"><input type="radio" name="q21" value=""><span class="radio"></span><span class="opt-text">不太符合</span></label>
+        <label class="option"><input type="radio" name="q21" value=""><span class="radio"></span><span class="opt-text">非常不符合</span></label>
+      </div>
+    </div>
+    <!-- Q22 -->
+    <div class="question" data-q="22">
+      <div class="q-num">第 22 / 25 题</div>
+      <div class="q-text">22. 我乐于倾听朋友的烦恼，并给予支持和鼓励。</div>
+      <div class="options">
+        <label class="option"><input type="radio" name="q22" value="S"><span class="radio"></span><span class="opt-text">非常符合</span></label>
+        <label class="option"><input type="radio" name="q22" value="S"><span class="radio"></span><span class="opt-text">比较符合</span></label>
+        <label class="option"><input type="radio" name="q22" value=""><span class="radio"></span><span class="opt-text">一般</span></label>
+        <label class="option"><input type="radio" name="q22" value=""><span class="radio"></span><span class="opt-text">不太符合</span></label>
+        <label class="option"><input type="radio" name="q22" value=""><span class="radio"></span><span class="opt-text">非常不符合</span></label>
+      </div>
+    </div>
+    <!-- Q23 -->
+    <div class="question" data-q="23">
+      <div class="q-num">第 23 / 25 题</div>
+      <div class="q-text">23. 我乐于承担风险去追求更高的回报。</div>
+      <div class="options">
+        <label class="option"><input type="radio" name="q23" value="E"><span class="radio"></span><span class="opt-text">非常符合</span></label>
+        <label class="option"><input type="radio" name="q23" value="E"><span class="radio"></span><span class="opt-text">比较符合</span></label>
+        <label class="option"><input type="radio" name="q23" value=""><span class="radio"></span><span class="opt-text">一般</span></label>
+        <label class="option"><input type="radio" name="q23" value=""><span class="radio"></span><span class="opt-text">不太符合</span></label>
+        <label class="option"><input type="radio" name="q23" value=""><span class="radio"></span><span class="opt-text">非常不符合</span></label>
+      </div>
+    </div>
+    <!-- Q24 -->
+    <div class="question" data-q="24">
+      <div class="q-num">第 24 / 25 题</div>
+      <div class="q-text">24. 我重视工作环境的稳定和秩序，不喜欢频繁变动。</div>
+      <div class="options">
+        <label class="option"><input type="radio" name="q24" value="C"><span class="radio"></span><span class="opt-text">非常符合</span></label>
+        <label class="option"><input type="radio" name="q24" value="C"><span class="radio"></span><span class="opt-text">比较符合</span></label>
+        <label class="option"><input type="radio" name="q24" value=""><span class="radio"></span><span class="opt-text">一般</span></label>
+        <label class="option"><input type="radio" name="q24" value=""><span class="radio"></span><span class="opt-text">不太符合</span></label>
+        <label class="option"><input type="radio" name="q24" value=""><span class="radio"></span><span class="opt-text">非常不符合</span></label>
+      </div>
+    </div>
+    <!-- Q25 -->
+    <div class="question" data-q="25">
+      <div class="q-num">第 25 / 25 题</div>
+      <div class="q-text">25. 我内心深处最看重的是：</div>
+      <div class="options">
+        <label class="option"><input type="radio" name="q25" value="R"><span class="radio"></span><span class="opt-text">做出实用的成果，看得见摸得着</span></label>
+        <label class="option"><input type="radio" name="q25" value="I"><span class="radio"></span><span class="opt-text">发现真理，追求知识的深度</span></label>
+        <label class="option"><input type="radio" name="q25" value="A"><span class="radio"></span><span class="opt-text">自由创造，表达独一无二的自我</span></label>
+        <label class="option"><input type="radio" name="q25" value="S"><span class="radio"></span><span class="opt-text">帮助他人，让世界变得更美好</span></label>
+        <label class="option"><input type="radio" name="q25" value="E"><span class="radio"></span><span class="opt-text">获得成功，实现事业上的成就</span></label>
+      </div>
+    </div>
+  </form>
+
+  <div class="nav">
+    <button class="btn btn-prev" id="prevBtn" onclick="prevQuestion()" disabled>上一题</button>
+    <span id="pageIndicator" style="line-height: 44px; color: #888; font-size: 14px;"></span>
+    <button class="btn btn-next" id="nextBtn" onclick="nextQuestion()">下一题</button>
+  </div>
+
+  <!-- Result Section -->
+  <div class="result" id="result">
+    <h2>你的职业兴趣报告</h2>
+    <div class="type-cards" id="typeCards"></div>
+    <div class="result-section">
+      <h3>主导类型解读</h3>
+      <p id="primaryDesc"></p>
+    </div>
+    <div class="result-section">
+      <h3>适合你的职业方向</h3>
+      <ul id="careerList"></ul>
+    </div>
+    <div class="result-section">
+      <h3>发展建议</h3>
+      <p id="advice"></p>
+    </div>
+    <div class="restart">
+      <button class="btn" onclick="restart()">重新测试</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const typeInfo = {
+  R: {
+    name: '实用型',
+    letter: 'R',
+    emoji: '🔧',
+    desc: '你偏好具体、实际的任务，善于动手操作和使用工具。你喜欢看到切实的成果，对机械、建造和户外活动有天然的兴趣。在工作环境中，你倾向于清晰的目标和直接的解决方案。',
+    careers: '机械工程师、电气工程师、建筑师、飞行员、农业技术员、园艺师、消防员、运动教练、厨师、技师',
+    advice: '建议你在职业发展中注重积累实操经验和专业技能认证。实用型人才在制造业、建筑业、交通运输业中需求旺盛。可以尝试考取相关的职业资格证书（如注册工程师），同时培养一定的团队管理能力，以便从一线岗位向技术管理岗位进阶。'
+  },
+  I: {
+    name: '研究型',
+    letter: 'I',
+    emoji: '🔬',
+    desc: '你充满好奇心，喜欢观察、分析和解决问题。你享受独立思考的过程，对科学和学术研究有很高的热情。你倾向于用逻辑和数据来理解世界，对复杂性有较高的耐受力。',
+    careers: '科学家、数据分析师、医生、软件工程师、人工智能工程师、药剂师、环境研究员、心理学家、生物学家、气象学家',
+    advice: '建议你深耕某一专业领域，持续学习和更新知识体系。研究型人才在科研机构、高新技术企业、医疗健康行业中备受青睐。可以考虑攻读更高的学位或在工作中承担研发类项目，逐步成为领域专家。保持批判性思维，同时也要训练将研究成果转化为实际应用的能力。'
+  },
+  A: {
+    name: '艺术型',
+    letter: 'A',
+    emoji: '🎨',
+    desc: '你富有想象力和创造力，喜欢通过艺术形式表达自己的内心世界。你不满足于千篇一律，渴望独特性和美感。你对色彩、声音、文字等形式有敏锐的感受力，在工作中追求自我实现。',
+    careers: '设计师、作家、音乐人、导演、摄影师、广告创意总监、游戏策划、建筑设计师、插画师、UI/UX设计师',
+    advice: '建议你在职业中保留创作空间，不断打磨自己的作品集。艺术型人才在新媒体、设计行业、文创产业中发展空间巨大。除了提升艺术技艺，也建议学习一些商业知识（如品牌营销），帮助你将创意转化为商业价值。建立个人品牌和作品展示平台是重要的职业资产。'
+  },
+  S: {
+    name: '社会型',
+    letter: 'S',
+    emoji: '🤝',
+    desc: '你擅长与人交往，富有同理心，乐于帮助和支持他人。你对社会问题有较强的关注度，善于倾听和沟通。你在团队合作中表现突出，能够营造和谐的氛围。',
+    careers: '教师、心理咨询师、社会工作者、护士、人力资源经理、客户关系经理、公务员、非营利组织管理者、社区工作者、培训师',
+    advice: '建议你发挥人际沟通的优势，选择需要高频互动的工作环境。社会型人才在教育、医疗、公共服务、非营利组织中扮演关键角色。可以通过考取心理咨询师、教师资格证等提升专业壁垒。同时注意保护自己的情感能量，学会在工作与自我之间建立健康的边界。'
+  },
+  E: {
+    name: '企业型',
+    letter: 'E',
+    emoji: '💼',
+    desc: '你充满自信和领导力，乐于影响他人并推动事情发生。你对商业机会有敏锐的嗅觉，享受竞争和挑战。你不怕承担风险，善于调动资源来实现目标。',
+    careers: '企业管理者、创业家、投资经理、销售总监、市场总监、律师、房地产经纪、金融分析师、项目负责人、管理顾问',
+    advice: '建议你在职业早期就主动承担领导角色，积累管理经验和行业人脉。企业型人才在商业、金融、法律、市场营销等领域具备天然优势。可以考虑攻读 MBA 或参与创业项目，拓宽商业视野。成功的秘诀在于将冒险精神与扎实的执行力相结合，同时培养对团队的责任感。'
+  },
+  C: {
+    name: '常规型',
+    letter: 'C',
+    emoji: '📋',
+    desc: '你注重秩序和规则，办事认真细致，是团队中最可靠的人。你喜欢在结构清晰的环境中工作，对数据和流程有较高的敏感度。你做事有条不紊，追求准确和高效。',
+    careers: '会计师、审计师、银行职员、行政管理者、数据分析员、物流管理师、法务专员、档案管理员、税务顾问、质量控制专家',
+    advice: '建议你发挥细致和规范的优势，在需要高精度的职业领域深耕。常规型人才在金融、政府、大型企业的职能部门中不可或缺。可以考取 CPA、司法考试等含金量高的资格认证。在数字化转型的浪潮中，将常规型特质与数据分析和信息化工具结合起来，是保持职业竞争力的关键。'
+  }
+};
+
+const typeOrder = ['R','I','A','S','E','C'];
+let currentQ = 1;
+const totalQ = 25;
+
+function updateUI() {
+  document.querySelectorAll('.question').forEach((q, idx) => {
+    q.classList.toggle('active', idx + 1 === currentQ);
+  });
+  document.getElementById('progressBar').style.width = (currentQ / totalQ * 100) + '%';
+  document.getElementById('prevBtn').disabled = currentQ === 1;
+  const nextBtn = document.getElementById('nextBtn');
+  if (currentQ === totalQ) {
+    nextBtn.textContent = '提交答卷';
+    nextBtn.className = 'btn btn-submit';
+    nextBtn.onclick = submit;
+  } else {
+    nextBtn.textContent = '下一题';
+    nextBtn.className = 'btn btn-next';
+    nextBtn.onclick = nextQuestion;
+  }
+  document.getElementById('pageIndicator').textContent = '';
+}
+
+function nextQuestion() {
+  const q = document.querySelector(`.question[data-q="${currentQ}"]`);
+  const checked = q.querySelector('input[type="radio"]:checked');
+  if (!checked && currentQ < totalQ) return;
+  if (currentQ < totalQ) {
+    currentQ++;
+    updateUI();
+    document.querySelector(`.question[data-q="${currentQ}"]`).scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+function prevQuestion() {
+  if (currentQ > 1) {
+    currentQ--;
+    updateUI();
+    document.querySelector(`.question[data-q="${currentQ}"]`).scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+document.addEventListener('click', function(e) {
+  const opt = e.target.closest('.option');
+  if (!opt) return;
+  const qDiv = opt.closest('.question');
+  qDiv.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
+  opt.classList.add('selected');
+  opt.querySelector('input').checked = true;
+});
+
+function submit() {
+  const unanswered = [];
+  for (let i = 1; i <= totalQ; i++) {
+    const q = document.querySelector(`.question[data-q="${i}"]`);
+    if (!q.querySelector('input[type="radio"]:checked')) unanswered.push(i);
+  }
+  if (unanswered.length > 0) {
+    currentQ = unanswered[0];
+    updateUI();
+    document.querySelector(`.question[data-q="${currentQ}"]`).scrollIntoView({ behavior: 'smooth', block: 'start' });
+    alert(`还有 ${unanswered.length} 道题未作答，已跳转到第 ${unanswered[0]} 题。`);
+    return;
+  }
+
+  const scores = { R: 0, I: 0, A: 0, S: 0, E: 0, C: 0 };
+  for (let i = 1; i <= totalQ; i++) {
+    const q = document.querySelector(`.question[data-q="${i}"]`);
+    const checked = q.querySelector('input[type="radio"]:checked');
+    const type = checked.value;
+    if (!type) continue;
+    const labels = q.querySelectorAll('.option');
+    const idx = Array.from(labels).indexOf(checked.closest('.option'));
+    // top option (非常符合) = 4, second = 3, middle (一般) = 2, fourth = 1, last = 0
+    // Only first two options carry type value
+    if (idx === 0) scores[type] += 4;
+    else if (idx === 1) scores[type] += 3;
+    // "一般" = 2 but no type
+    // "不太符合" = 1, "非常不符合" = 0
+  }
+
+  // Show results
+  document.getElementById('testForm').style.display = 'none';
+  document.querySelector('.nav').style.display = 'none';
+  document.querySelector('.progress').style.display = 'none';
+  document.getElementById('result').classList.add('show');
+
+  const sorted = typeOrder.sort((a, b) => scores[b] - scores[a]);
+  const maxScore = Math.max(...Object.values(scores));
+  const topTypes = sorted.filter(t => scores[t] >= maxScore * 0.7);
+
+  // Type cards
+  let cardsHTML = '';
+  sorted.forEach(t => {
+    const isTop = topTypes.includes(t);
+    cardsHTML += `
+      <div class="type-card${isTop ? ' top' : ''}">
+        <div class="type-letter">${typeInfo[t].emoji}</div>
+        <div class="type-name">${typeInfo[t].name}型</div>
+        <div class="type-score">${scores[t]} 分</div>
+        <div style="height:4px;background:#ecf0f1;border-radius:2px;margin-top:6px">
+          <div style="width:${Math.round(scores[t]/maxScore*100)}%;height:100%;background:${isTop?'#667eea':'#ccc'};border-radius:2px"></div>
+        </div>
+      </div>`;
+  });
+  document.getElementById('typeCards').innerHTML = cardsHTML;
+
+  const primary = sorted[0];
+  const secondary = sorted[1];
+
+  document.getElementById('primaryDesc').textContent =
+    `你的主导职业兴趣是「${typeInfo[primary].name}型」${typeInfo[primary].emoji}，辅助倾向为「${typeInfo[secondary].name}型」${typeInfo[secondary].emoji}。${typeInfo[primary].desc}`;
+
+  document.getElementById('careerList').innerHTML =
+    typeInfo[primary].careers.split('、').map(c => `<li>${c}</li>`).join('') +
+    '<li style="margin-top:4px;color:#888">（结合你的辅助倾向，以下方向也值得考虑）</li>' +
+    typeInfo[secondary].careers.split('、').slice(0,5).map(c => `<li>${c}</li>`).join('');
+
+  document.getElementById('advice').textContent = typeInfo[primary].advice;
+
+  document.getElementById('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function restart() {
+  document.querySelectorAll('input[type="radio"]').forEach(r => r.checked = false);
+  document.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
+  currentQ = 1;
+  document.getElementById('testForm').style.display = '';
+  document.querySelector('.nav').style.display = 'flex';
+  document.querySelector('.progress').style.display = '';
+  document.getElementById('result').classList.remove('show');
+  document.getElementById('nextBtn').textContent = '下一题';
+  document.getElementById('nextBtn').className = 'btn btn-next';
+  document.getElementById('nextBtn').onclick = nextQuestion;
+  updateUI();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+updateUI();
+</script>
+</body>
+</html>
